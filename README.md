@@ -1,8 +1,8 @@
 # Election Madness 2028
 
-A public, March Madness-style bracket of likely 2028 presidential contenders. One vote per matchup per device, one week per round, winners advance. Hypothetical until candidates declare.
+A public, March Madness-style bracket of likely 2028 presidential contenders, run on Instagram comments from Dec 8, 2026 to the first DNC primary debate (expected June 2027; the DNC sets the date in January 2027). Three new groups of four per side each month, one survivor per group. Hypothetical until candidates declare.
 
-- Live site: https://electionmadness.mrearthrebirth.com (Cloudflare Worker `electionmadness2028` serving static files, deployed by `.github/workflows/deploy.yml` on every push to `main` once the two Cloudflare secrets are set; `site/` is the deployed tree, `site/vote/` is the on-site voting page, not yet linked from the home page)
+- Live site: https://electionmadness.mrearthrebirth.com (Cloudflare Worker `electionmadness2028` serving `site/` as static files; merging to `main` deploys it). On-site voting was retired Nov 29, 2026: votes are Instagram comments only.
 - Database: Foundry Supabase project `hbpurggayqtjshwlwmet`, tables `em_candidates`, `em_rounds`, `em_matchups`, `em_votes`, view `em_tallies`
 - Social: @ElectionMadness28
 
@@ -17,21 +17,20 @@ No task files, no Drive documents for code. The repo is the record.
 
 ## Layout
 
-- `site/index.html`, `style.css`, `join.html`: the live site (the 100, schedule, rules, standings; voting runs on Instagram comments).
-- `site/vote/index.html`: on-site voting page, one file, no build step. Reads with the anon key; the only write is one vote row.
+- `site/index.html`, `style.css`, `join.html`: the live site (the 100, this month's groups, schedule, rules, standings; voting runs on Instagram comments).
 - `site/register/index.html`: voter registration info and tracking, one file, no build step. Reads public registration count; anon insert only for registrations.
 - `data/*.csv`: candidates, rounds, matchups, posts. Edit these to change the field. `npm run seed` prints idempotent SQL; the owner runs it against the database (never the site).
-- `data/groups.csv`: who is in each week's Blue and Red group (week, side, candidate_id, sort). `scripts/check.sh` turns it into `site/groups.json`, and the home page shows the week that is open now. Every week lists four names per side: the headliner, one Contender and two Long shots. Weeks 2 to 12 were drawn at random from the 100 (seeded shuffle, seed 20261124). The check fails if a week is short, a name repeats, or a name sits on the wrong side.
-- `data/posts.csv`: social media posting schedule (date, time in CT, platform, format, group/week, title, caption, status). Run `node scripts/posts.mjs > data/posts.csv` to regenerate from `data/rounds.csv`.
+- `data/groups.csv`: who is in each of the 12 Blue and Red groups (the `week` column is the group number, 1 to 12; side, candidate_id, sort). `data/rounds.csv` gives each group its window: groups that share an opening date form one month (Dec 8 – Jan 3, then January, February, March). `scripts/check.sh` turns both into `site/groups.json`, and the home page shows the month that is open now with its countdown. Every group lists four names per side: the headliner, one Contender and two Long shots. Groups 2 to 12 were drawn at random from the 100 (seeded shuffle, seed 20261124). The check fails if a group is short, a name repeats, a name sits on the wrong side, or a month's groups do not share one window.
+- `data/posts.csv`: social posting plan (date, time in CT, platform, format, group, title, caption, status), one month of groups at a time. Run `node scripts/posts.mjs > data/posts.csv` to regenerate from `data/rounds.csv`. `node scripts/dates.mjs` prints the season.
 - `db/0002_registrations.sql`: voter registration schema. Apply once per Supabase project.
-- `scripts/check.sh`: the one check (secrets, emojis, data integrity, html balance, Playwright smoke at phone width).
-- `test/smoke.mjs`: renders against a fixture, casts a vote, and tests the register page at 390px.
+- `scripts/check.sh`: the one check (secrets, emojis, data integrity, html balance, no links to the retired /vote/, Playwright smoke at phone width).
+- `test/smoke.mjs`: renders the home page at fixed dates (before launch and mid-January) and the register page at 390px against a fixture.
 
 ## Rules
 
 - Anon key only. No service-role key anywhere in this repo, ever.
 - The database decides what a valid vote is (`em_vote_ok`); the site never trusts itself.
-- Rounds open Monday 10 AM CT and close Sunday 9 PM CT. Closing a round and setting `winner_id` is an owner action (SQL), not a site feature yet.
+- A month's groups open at 10 AM CT on its first day and close at 9 PM CT on its last day. Later phases (wildcards in April, bracket in May, Final Four and title in June) get exact dates when each month opens; the Blue title game is timed to the first DNC debate, the Red one to the first Republican debate once scheduled.
 - No emojis in anything shipped.
 
 ## Voter registration
@@ -42,18 +41,18 @@ The count is self-reported; we cannot verify registrations. One device = one cou
 
 Apply `db/0002_registrations.sql` to the Supabase project once. The table is insert-only; row-level security prevents reads by the anon key. Results show in the public view `em_registration_count` (total by state, and total overall).
 
-## Weekly results
+## Results
 
-Every Sunday evening, the comment count from the week's Instagram posts is counted by hand, then recorded in a pull request that edits `data/results.csv` — one row per candidate per week. The site reads that file, computes per-candidate and per-group percentages, and displays them on the home page: each candidate's percentage in the "This week's groups" card and the winner per side in "Standings."
+When a month closes, the comments on its group posts are counted by hand (one counted comment per account per group), then recorded in a pull request that edits `data/results.csv`, one row per candidate per group (the `week` column is the group number). The site reads that file, computes per-candidate and per-group percentages, and shows them on the home page: each candidate's percentage on the group card and the winner per side in Standings.
 
 ## Running locally
 
     npm run check        # everything CI runs
     npx serve site       # or open site/index.html
 
-## Status (Nov 24, 2026)
+## Status (Nov 29, 2026)
 
-- Rounds run on schedule; voting is on Instagram.
-- The register page needs `db/0002_registrations.sql` applied once to the Foundry project. Until then every "I'm registered" tap fails.
-- The count is self-reported and is shown as "people say they're registered". Verified counts need a registration partner's tracked link (Rock the Vote partner sign-up is Andrew's step).
+- Not launched. The season restarts Tue Dec 8, 2026 with groups 1 to 3; nothing was counted from the November test weeks.
+- The `em_rounds`, `em_matchups` and `em_votes` tables in the database belong to the retired on-site voting page and are no longer read by the site.
+- The registration count is self-reported and shows on the home page once it reaches 10.
 - Poll worker sign-ups go to Power the Polls; it lists no partner tracking, so clicks are not counted yet.

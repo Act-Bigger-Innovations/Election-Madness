@@ -1,4 +1,4 @@
-// Generate social media posting schedule from data/rounds.csv
+// Generate the social posting plan from data/rounds.csv: one month of groups at a time, Dec 8 to Mar 31.
 // Run: node scripts/posts.mjs > data/posts.csv
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,75 +20,33 @@ const plus = (d, n) => new Date(d.getTime() + n * 864e5);
 // Format date as YYYY-MM-DD
 const formatDate = (d) => d.toISOString().slice(0, 10);
 
-// Get group rounds (g1-g5 for Nov 5 to Dec 8)
-const groups = rounds.filter(r => /^g[1-5]$/.test(r.id)).sort((a, b) => +a.sort - +b.sort);
+// Group rounds open a month at a time (groups sharing an opening date are one month).
+const groups = rounds.filter(r => /^g\d+$/.test(r.id)).sort((a, b) => +a.sort - +b.sort);
+const months = [...new Set(groups.map(g => g.opens_at))].map(o => groups.filter(g => g.opens_at === o));
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 const posts = [];
-
-// Helper to add a post
 const addPost = (date, time, platform, format, groupOrWeek, title, caption) => {
-  posts.push({
-    date: formatDate(date),
-    time,
-    platform,
-    format,
-    group_or_week: groupOrWeek,
-    title,
-    caption,
-    status: 'planned'
-  });
+  posts.push({ date: formatDate(date), time, platform, format, group_or_week: groupOrWeek, title, caption, status: 'planned' });
 };
 
-// Launch and write-in posts (Nov 5-8)
-// Nov 5 = Wed, Nov 6 = Thu, Nov 7 = Fri, Nov 8 = Sat
-addPost(new Date(Date.UTC(2026, 10, 5)), '12:00 PM', 'Instagram', 'story', 'preview', 'Launch Day 1', 'Vote in the preview round');
-addPost(new Date(Date.UTC(2026, 10, 6)), '12:00 PM', 'Instagram', 'story', 'preview', 'Write-in Wednesday', 'Submit your pick');
-addPost(new Date(Date.UTC(2026, 10, 7)), '12:00 PM', 'Instagram', 'story', 'preview', 'Write-in Friday', 'Last chance to write-in');
-addPost(new Date(Date.UTC(2026, 10, 8)), '9:00 AM', 'Instagram', 'story', 'preview', 'Preview Preview', 'One day left to vote');
-
-// Group stage posts
-const endDate = new Date(Date.UTC(2026, 11, 8)); // Dec 8, 2026
-
-groups.forEach((g) => {
-  const groupNum = +g.id.slice(1);
-  const groupName = g.name;
-  const opens = day(g.opens_at);
-  const closes = day(g.closes_at);
-
-  // opens is Monday 10 AM, closes is Sunday 9 PM
-  const mon = opens;
-  const tue = plus(opens, 1);
-  const wed = plus(opens, 2);
-  const thu = plus(opens, 3);
-  const fri = plus(opens, 4);
-  const sun = closes;
-
-  // Monday schedule
-  if (mon <= endDate) {
-    addPost(mon, '10:00 AM', 'Instagram', 'carousel', groupName, `${groupName} Matchups`, 'See the bracket');
+months.forEach((m, mi) => {
+  const opens = day(m[0].opens_at), closes = day(m[0].closes_at);
+  const name = MONTH[opens.getUTCMonth()];
+  const label = name + ' groups ' + m[0].sort + '-' + m[m.length - 1].sort;
+  // Opening day: one carousel per group (the comment section is the ballot), plus a hook reel.
+  m.forEach(g => addPost(opens, '10:00 AM', 'Instagram', 'carousel', g.name, g.name + ': Blue and Red', 'Comment one name and why. Counts until ' + formatDate(closes) + ' 9 PM CT'));
+  addPost(opens, '5:00 PM', 'Instagram', 'reel', label, name + ' is open', 'Six groups, one survivor each. Pick yours');
+  if (mi === 0) addPost(opens, '7:00 PM', 'Instagram', 'story', 'write-ins', 'Write-ins open', 'Comment a name not in the 100. Top two per side join in April');
+  // Each week after the open: a spotlight on one group in turn, then a standings tease three days later.
+  let k = 0;
+  for (let d = plus(opens, 7); d < plus(closes, -2); d = plus(d, 7)) {
+    const g = m[k % m.length]; k++;
+    addPost(d, '12:00 PM', 'Instagram', 'story', g.name, 'Spotlight: ' + g.name, 'Best argument so far. Comments still count');
+    addPost(plus(d, 3), '12:00 PM', 'Instagram', 'story', label, 'Too close to call', 'Where the six groups stand');
   }
-  if (mon <= endDate) {
-    addPost(mon, '3:00 PM', 'Instagram', 'reel', groupName, 'Hook Reel 1', 'Check out these matchups');
-  }
-  if (mon <= endDate) {
-    addPost(mon, '5:00 PM', 'Instagram', 'reel', groupName, 'Hook Reel 2', 'Who will win?');
-  }
-
-  // Tuesday-Friday spotlight stories
-  [tue, wed, thu, fri].forEach((d, idx) => {
-    if (d <= endDate) {
-      const dayName = ['Tuesday', 'Wednesday', 'Thursday', 'Friday'][idx];
-      addPost(d, '12:00 PM', 'Instagram', 'story', groupName, `Spotlight ${dayName}`, `Voting live now`);
-    }
-  });
-
-  // Sunday schedule (only add if within range)
-  if (sun <= endDate) {
-    addPost(sun, '10:00 AM', 'Instagram', 'story', groupName, 'Last Call', `Final day to vote`);
-  }
-  if (sun <= endDate) {
-    addPost(sun, '9:00 PM', 'Instagram', 'story', groupName, 'Results & Close', `Winners announced`);
-  }
+  addPost(plus(closes, -2), '10:00 AM', 'Instagram', 'story', label, 'Last call', 'Comments count until ' + formatDate(closes) + ' 9 PM CT');
+  addPost(closes, '9:00 PM', 'Instagram', 'story', label, 'Closed', 'Counting now. Results this week');
 });
 
 // Generate CSV output

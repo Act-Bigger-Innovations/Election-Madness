@@ -36,6 +36,7 @@ nav a:hover{color:var(--led)}
 .count{font-family:var(--m);display:flex;flex-direction:column;gap:4px}
 .count b{font-size:28px;color:var(--led);font-variant-numeric:tabular-nums}
 .count span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#9AA3B5}
+.regc{font-family:var(--m);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#9AA3B5;margin:8px 0 0}
 /* sections */
 main{max-width:1120px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 60px}
 section{padding-block:clamp(36px,5vw,56px);border-bottom:2px solid var(--rule)}
