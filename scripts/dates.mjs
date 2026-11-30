@@ -1,6 +1,6 @@
-// Prints the season schedule from data/rounds.csv. The group-stage weeks come straight from the
-// g* rows; every later milestone is a fixed offset from the last group week. The dates in
-// site/index.html are copied from this output, so change rounds.csv, rerun, then fix the html.
+// Prints the season schedule from data/rounds.csv. Group months come straight from the g* rows (groups that
+// share an opening date are one month); the wildcard, bracket and title months follow the last group month.
+// The dates in site/index.html are copied from this output, so change rounds.csv, rerun, then fix the html.
 // Run: node scripts/dates.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,24 +36,19 @@ const ct7pm = (d) => {
   throw new Error('no CT offset for ' + ymd);
 };
 
-const first = day(groups[0].opens_at), last = day(groups[groups.length - 1].closes_at);
-const launch = [plus(first, -4), plus(first, -1)];           // Thu to Sun before week 1
-const playIn = [plus(last, 8), plus(last, 14)];               // one week off, then Mon to Sun
-const bubble = [plus(playIn[1], 1), plus(playIn[1], 14)];     // two weeks
-const seeding = [plus(bubble[1], 1), plus(bubble[1], 7)];     // one week
-const selection = plus(seeding[1], 7);                        // the Sunday a week after seeding
-const bracket = [plus(selection, 8), plus(selection, 57)];    // seven week-long games, Mon to Mon
-
+// Groups open a month at a time; every group sharing an opening date is one month.
+const months = [...new Set(groups.map(g => g.opens_at))].map(o => groups.filter(g => g.opens_at === o));
+const first = day(months[0][0].opens_at), last = day(months[months.length - 1][0].closes_at);
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const out = [];
-const line = (k, v) => out.push(k.padEnd(22) + v);
-line('Launch & write-ins', span(launch[0], launch[1], true));
+const line = (k, v) => out.push(k.padEnd(26) + v);
+line('Launch', dmdy(first));
 line('Group stage', span(first, last, true));
-groups.forEach((g, i) => line('  Week ' + (i + 1) + ' of ' + groups.length, span(day(g.opens_at), day(g.closes_at))));
-line('First results', 'Sunday, ' + md(day(groups[0].closes_at)));
-line('Play-in', span(playIn[0], playIn[1], true));
-line('Bubble Weeks', span(bubble[0], bubble[1], true));
-line('Seeding Series', span(seeding[0], seeding[1], true));
-line('Selection Show', dmdy(selection) + ', 7 PM CT  ' + ct7pm(selection));
-line('Hypothetical bracket', span(bracket[0], bracket[1], true));
-line('Champion night', dmdy(bracket[1]));
+months.forEach((m, i) => line('  ' + MONTH[day(m[0].opens_at).getUTCMonth()] + ' (groups ' + m[0].sort + '-' + m[m.length - 1].sort + ')', span(day(m[0].opens_at), day(m[0].closes_at))));
+line('First results', 'after ' + dmdy(day(months[0][0].closes_at)));
+// Later phases run by calendar month and get exact dates when each month opens.
+const next = (n) => { const d = new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + n, 1)); return MONTH[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+line('Wildcard month', next(1));
+line('Bracket (R16, QF)', next(2));
+line('Final Four and title', next(3) + ', Blue title the week of the first DNC debate (date set by the DNC in Jan 2027)');
 console.log(out.join('\n'));
