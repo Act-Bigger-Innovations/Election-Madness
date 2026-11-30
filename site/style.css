@@ -67,6 +67,7 @@ h3.bh{background:var(--blue)}h3.rh{background:var(--red)}
 .lock{background:var(--ink);color:var(--led)}.out{background:var(--red);color:#fff}
 /* tables */
 .scroll{overflow-x:auto}
+.scroll:focus-visible{outline:3px solid var(--led);outline-offset:2px}
 table{width:100%;border-collapse:collapse;font-size:15px;background:var(--paper);border:2px solid var(--ink)}
 th{font-family:var(--m);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px}
 td{padding:9px 12px;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
@@ -75,7 +76,7 @@ td{padding:9px 12px;border-top:1px solid var(--rule);font-variant-numeric:tabula
 .sched{min-width:640px}
 .sched td b{font-weight:700}.sched td span{color:var(--muted);font-size:13px}
 .sched tr.live{background:#fff;box-shadow:inset 4px 0 0 var(--led)}
-.sched tr.final td:last-child{color:var(--ok);font-weight:700}
+.sched tr.final td:last-child{color:#1F5C38;font-weight:700}
 .phases{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px}
 .phases li{display:grid;grid-template-columns:220px 180px 1fr;gap:12px;padding:12px 14px;background:var(--paper);border:1px solid var(--rule);border-radius:5px}
 .phases b{font-family:var(--d);font-size:20px;text-transform:uppercase}
