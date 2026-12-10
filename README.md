@@ -45,6 +45,24 @@ Apply `db/0002_registrations.sql` to the Supabase project once. The table is ins
 
 When a month closes, the comments on its group posts are counted by hand (one counted comment per account per group), then recorded in a pull request that edits `data/results.csv`, one row per candidate per group (the `week` column is the group number). The site reads that file, computes per-candidate and per-group percentages, and shows them on the home page: each candidate's percentage on the group card and the winner per side in Standings.
 
+## Social kit (round one: the Draft, Dec 14 to 18, 2026)
+
+Round one is the Draft: the launch video asks people to comment the three Democrats they want to see run, on the pinned post. Comments close Friday Dec 18 at 9 PM Central. The most-named make round one (the cut is set when the final board is rendered, `--cut 16` by default) and the groups drop Monday Dec 21.
+
+- `social/kit.html`: every template in the house look (arena scoreboard, maple floor, Big Shoulders Display, Public Sans, Chivo Mono, fonts bundled in `social/fonts/`). No photos of candidates: names and titles only.
+- `social/tally.mjs comments.csv --day YYYY-MM-DD --write`: counts the comments (one account counts once per name, three names at most), writes the cumulative count for that day to `data/draft.csv`, and lists comments that named no one so an alias can be added to `data/aliases.csv`.
+- `social/render.mjs` writes to `social/out/` (not committed):
+  - `board --day D`: the Draft board as a feed image, a story image, a 15 second reel with sound, and the caption.
+  - `board --day D --final --cut 16`: the closing board.
+  - `launch`: launch cover (story and feed) and the intro and outro bumpers for the on-camera launch video.
+  - `howto`: the 5-slide How it works carousel.
+  - `group --label "Blue · Group 1" --ids a,b,c,d`: a round-one group card.
+  - `--sample` stamps made-up numbers with a SAMPLE ribbon; use it only to check a design.
+- `social/sound.py`: the music bed is synthesized here (stomp, clap, organ, scoreboard buzzer). Every video is checked for sound before it is written.
+- `data/launch-week.csv`: what posts when, Dec 14 to 21, with captions.
+
+Daily loop, 4:30 PM Central: export or paste the launch post's comments into a CSV with `username` and `comment` columns, run the tally with `--write`, render the board, post the reel at 5 PM with the caption file, then the story.
+
 ## Running locally
 
     npm run check        # everything CI runs
