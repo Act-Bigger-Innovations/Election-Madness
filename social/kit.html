@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Election Madness social kit</title>
+<style>
+@font-face{font-family:"BSD";src:url(fonts/big-shoulders-display-latin-800-normal.woff2) format("woff2");font-weight:800}
+@font-face{font-family:"BSD";src:url(fonts/big-shoulders-display-latin-900-normal.woff2) format("woff2");font-weight:900}
+@font-face{font-family:"PS";src:url(fonts/public-sans-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"PS";src:url(fonts/public-sans-latin-600-normal.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"PS";src:url(fonts/public-sans-latin-700-normal.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"PS";src:url(fonts/public-sans-latin-800-normal.woff2) format("woff2");font-weight:800}
+@font-face{font-family:"TW";src:url(fonts/courier-prime-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"TW";src:url(fonts/courier-prime-latin-700-normal.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"MK";src:url(fonts/permanent-marker-latin-400-normal.woff2) format("woff2")}
+:root{--paper:#F1EBDD;--ink:#16130F;--ink2:#4B4438;--rule:#C9BEA8;--red:#D2321E;--blue:#1E4FB4;--hi:rgba(255,226,0,.62);--tape:rgba(236,224,190,.92)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--paper);color:var(--ink);font-family:PS,sans-serif}
+#stage.feed{height:1350px}
+.abs{position:absolute}
+.d{font-family:BSD,Impact,sans-serif;text-transform:uppercase;line-height:.84;letter-spacing:-.005em}
+.tw{font-family:TW,"Courier New",monospace}
+.mk{font-family:MK,cursive}
+/* newsprint: grain, faint blue rules like a legal pad, a fold crease */
+.grain{inset:0;opacity:.55;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .22  0 0 0 .22 0'/></filter><rect width='400' height='400' filter='url(%23n)'/></svg>")}
+.fold{left:0;right:0;height:3px;background:linear-gradient(180deg,rgba(0,0,0,.06),rgba(255,255,255,.5))}
+.blot{border-radius:50%;filter:blur(40px);opacity:.25}
+/* masthead */
+.mast{left:56px;right:56px;top:54px;border-top:6px solid var(--ink);border-bottom:2px solid var(--ink);padding:16px 0 14px;display:flex;align-items:flex-end;justify-content:space-between}
+.mast .d{font-size:64px;font-weight:900}
+.mast .d b{color:var(--blue)}.mast .d i{font-style:normal;color:var(--red)}
+.mast .tw{font-size:22px;text-align:right;line-height:1.25}
+.feed .mast .d{font-size:52px}.feed .mast{top:40px}
+/* the board, typed like a pool sheet */
+.sheet{left:56px;right:56px}
+.line{position:relative;display:grid;grid-template-columns:64px 1fr 250px;align-items:center;height:102px;border-bottom:2px solid var(--ink)}
+.line:first-child{border-top:2px solid var(--ink)}
+.line .rk{font-family:TW;font-weight:700;font-size:34px}
+.line .nm{position:relative;font-size:62px;font-weight:900;white-space:nowrap}
+.line .tt{font-family:TW;font-size:21px;color:var(--ink2);margin-top:5px}
+.line .ct{position:relative;display:flex;align-items:baseline;justify-content:flex-end;gap:12px;font-family:MK;font-size:58px;color:var(--red);transform:rotate(-4deg)}
+.line .ct small{font-size:24px;color:var(--blue);transform:rotate(3deg);white-space:nowrap}
+.feed .line{height:72px;grid-template-columns:54px 1fr 220px}
+.feed .line .nm{font-size:46px}.feed .line .tt{display:none}.feed .line .rk{font-size:28px}.feed .line .ct{font-size:44px}.feed .line .ct small{font-size:19px}
+.hi{position:absolute;left:-10px;top:50%;height:58%;transform:translateY(-48%);background:var(--hi);mix-blend-mode:multiply;border-radius:3px 9px 5px 12px;z-index:-1}
+.tape{background:var(--tape);box-shadow:0 2px 6px rgba(0,0,0,.12);padding:20px 40px;transform:rotate(-2.5deg);font-family:MK;font-size:52px;color:var(--ink)}
+.stamp{border:7px solid var(--red);color:var(--red);font-family:BSD;font-weight:900;font-size:72px;padding:6px 26px;transform:rotate(-14deg);opacity:.85;letter-spacing:.06em;mix-blend-mode:multiply}
+svg.draw path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const E=(t,c,h='')=>{const e=document.createElement(t);if(c)e.className=c;e.innerHTML=h;return e};
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-clamp(x),3);
+const fmtDay=s=>new Date(s+'T12:00:00-06:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'America/Chicago'});
+function rng(seed){let s=seed>>>0||1;return()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5)>>>0)/4294967296}
+
+// A marker loop drawn by hand: an ellipse that overshoots its start, with wobble.
+function markerLoop(w,h,seed,color,width,p){
+  const r=rng(seed),pts=[];const N=48,turns=1.12;
+  for(let i=0;i<=N;i++){const a=-2.2+i/N*Math.PI*2*turns;const j=1+(r()-.5)*.06;pts.push([w/2+Math.cos(a)*w/2*j,h/2+Math.sin(a)*h/2*j*(1+i/N*.08)])}
+  const d='M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');
+  const len=Math.PI*(w+h)/2*turns*1.05;
+  return `<svg class="draw" width="${w+40}" height="${h+40}" viewBox="-20 -20 ${w+40} ${h+40}" style="overflow:visible;opacity:${p>0?1:0}"><path d="${d}" stroke="${color}" stroke-width="${width}" stroke-dasharray="${len}" stroke-dashoffset="${len*(1-clamp(p))}" opacity=".9"/></svg>`;
+}
+// A marker underline or arrow stroke
+function markerLine(d,color,width,p,len=900){return `<svg class="draw" width="1080" height="400" style="position:absolute;left:0;top:0;overflow:visible"><path d="${d}" stroke="${color}" stroke-width="${width}" stroke-dasharray="${len}" stroke-dashoffset="${len*(1-clamp(p))}"/></svg>`}
+
+function base(S,fmt,right){
+  S.innerHTML='';S.className=fmt;
+  const H=fmt==='feed'?1350:1920;
+  S.append(E('div','abs blot'),E('div','abs grain'));
+  S.firstChild.style.cssText='left:-200px;top:-200px;width:900px;height:700px;background:#C8B88E';
+  const f=E('div','abs fold');f.style.top=(H*0.5)+'px';S.append(f);
+  S.append(E('div','abs mast',`<div class="d"><b>Election</b> <i>Madness</i> '28</div><div class="tw">${right||'Office pool edition<br>@ElectionMadness28'}</div>`));
+}
+
+/* ---------- the Draft board ---------- */
+function board(S,d,t,fmt){
+  const feed=fmt==='feed';
+  base(S,fmt,d.final?'Final count<br>'+fmtDay(d.day):`Day ${d.dayNo} of ${d.days}<br>${fmtDay(d.day)}`);
+  const top=feed?170:236;
+  const ti=E('div','abs',`<div class="d" style="font-size:${feed?150:210}px;font-weight:900">The Draft</div>
+    <div class="tw" style="font-size:${feed?26:32}px;margin-top:16px">${d.final?`The top ${d.cut} make round one.`:`Who should run in 2028? Top ${d.rows.length} so far.`} <b>${d.accounts.toLocaleString()} voters counted.</b></div>`);
+  ti.style.cssText=`left:56px;right:56px;top:${top}px`;S.append(ti);
+  const sh=E('div','abs sheet');sh.style.top=(top+(feed?200:276))+'px';S.append(sh);
+  const max=Math.max(...d.rows.map(r=>r.count),1),n=d.rows.length;
+  d.rows.forEach((r,i)=>{
+    const start=1.0+(n-1-i)*0.5,k=ease((t-start)/0.35),tick=ease((t-start)/1.3);
+    const shown=Math.round(r.prev+(r.count-r.prev)*tick);
+    const hiW=Math.round((shown/max)*100);
+    const el=E('div','line',`<div class="rk">${String(i+1).padStart(2,'0')}</div>
+      <div style="position:relative;z-index:0"><div class="nm d"><span class="hi" style="width:${hiW}%;"></span>${r.name}</div><div class="tt">${r.title||''}</div></div>
+      <div class="ct" style="opacity:${k}">${r.count>r.prev&&!d.final?`<small style="opacity:${clamp((t-start-1.3)/0.3)}">+${r.count-r.prev} today</small>`:''}${shown}</div>`);
+    el.querySelector('.nm').parentNode.style.opacity=k;
+    sh.append(el);
+  });
+  // circle the leader in red marker
+  const lead=sh.firstChild;
+  if(lead){const p=ease((t-(1.0+(n-1)*0.5+0.6))/0.7);const rg=document.createRange();rg.selectNodeContents(lead.querySelector('.nm'));const nw=rg.getBoundingClientRect().width;const w=Math.min(nw+70,feed?720:760),h=feed?86:112;const c=E('div','abs',markerLoop(w,h,7,'#D2321E',7,p));c.style.cssText=`left:${feed?30:28}px;top:${feed?-28:-26}px;pointer-events:none`;lead.append(c)}
+  const tp=E('div','abs tape',d.final?'Groups drop Monday':'Comment your 3');tp.style.cssText=`left:56px;bottom:${feed?52:110}px`;S.append(tp);
+  const ft=E('div','abs tw',d.final?'Round one opens Mon Dec 21, 10 AM CT':`On our pinned post. Closes ${d.closes}.`);ft.style.cssText=`right:56px;bottom:${feed?66:126}px;font-size:${feed?22:26}px;text-align:right;max-width:430px`;S.append(ft);
+  if(d.sample){const s=E('div','abs stamp','Sample');s.style.cssText+=`;right:60px;bottom:${feed?150:250}px`;S.append(s)}
+  if(d.spot&&t>d.spot){
+    const k=ease((t-d.spot)/0.35),r=d.rows[0];const r2=d.rows[1];
+    const gap=r2?(r.count===r2.count?`Tied with ${r2.name}.`:`${r.count-r2.count} ahead of ${r2.name}.`):'';
+    const ov=E('div','abs',`<div class="tw" style="font-size:34px;font-weight:700">${d.final?'Won the Draft':'Leading the Draft'}</div>
+      <div class="d" style="font-size:170px;font-weight:900;margin-top:30px;position:relative;display:inline-block">${r.name}</div>
+      <div><div class="mk pk" style="font-size:140px;color:var(--red);transform:rotate(-5deg);margin-top:50px;display:inline-block;position:relative">${r.count} picks</div></div>
+      <div class="tw" style="font-size:36px;margin-top:40px;line-height:1.35">${gap}<br>${d.final?'Round one groups drop Monday.':d.dayNo>=d.days?'Comments close tonight at 9 PM Central.':'Nothing is decided until Friday.'}</div>`);
+    ov.style.cssText=`left:0;right:0;top:0;bottom:0;padding:560px 56px 0;background:var(--paper);opacity:${k};text-align:center`;
+    const g=E('div','abs grain');ov.prepend(g);
+    S.append(ov);
+    const pk=ov.querySelector('.pk'),pw=pk.getBoundingClientRect().width;const lp=E('div','abs',markerLoop(pw+60,170,5,'#1E4FB4',9,ease((t-d.spot-0.4)/0.6)));lp.style.cssText='left:-50px;top:-20px';pk.append(lp);
+  }
+  if(d.spot&&t>d.spot+3&&!d.final){
+    const k=ease((t-d.spot-3)/0.35);
+    const ec=E('div','abs',`<div class="d" style="font-size:240px;font-weight:900">Comment</div><div class="d" style="font-size:240px;font-weight:900;color:var(--red)">your 3</div>
+      <div class="tw" style="font-size:40px;margin-top:50px;line-height:1.35">Name three Democrats on our pinned post.<br>Closes ${d.closes}.</div>
+      <div class="tape" style="display:inline-block;margin-top:60px">@ElectionMadness28</div>`);
+    ec.style.cssText=`left:0;right:0;top:0;bottom:0;padding:560px 56px 0;background:var(--paper);opacity:${k}`;
+    ec.prepend(E('div','abs grain'));S.append(ec);
+  }
+}
+
+/* ---------- launch cover / thumbnail ---------- */
+function cover(S,d,t,fmt){
+  const feed=fmt==='feed';base(S,fmt,'Round one: The Draft<br>Starts Mon Dec 14');
+  const k=i=>ease((t-0.12*i)/0.35);
+  const box=E('div','abs');box.style.cssText=`left:56px;right:56px;top:${feed?190:290}px`;
+  [['Who',''],['should',''],['run in',''],['2028?','var(--red)']].forEach((l,i)=>{const e=E('div','d',l[0]);e.style.cssText=`font-size:${feed?190:250}px;font-weight:900;${l[1]?'color:'+l[1]+';':''}opacity:${k(i)};position:relative;display:inline-block;width:100%`;box.append(e)});
+  S.append(box);
+  const last=box.lastChild;const c=E('div','abs',markerLoop(feed?470:610,feed?170:220,3,'#1E4FB4',9,ease((t-0.7)/0.6)));c.style.cssText=`left:-26px;top:${feed?-22:-30}px`;last.append(c);
+  const sub=E('div','tw',`Comment the <b>three Democrats</b> you want to see run.<br>Most-named make the bracket.`);
+  sub.style.cssText=`margin-top:${feed?50:80}px;font-size:${feed?34:46}px;line-height:1.35;opacity:${k(5)}`;box.append(sub);
+  const tp=E('div','abs tape','Comment your 3');tp.style.cssText=`left:56px;bottom:${feed?52:130}px`;S.append(tp);
+  if(d.closes){const ft=E('div','abs tw',`Closes ${d.closes}`);ft.style.cssText=`right:56px;bottom:${feed?66:146}px;font-size:${feed?22:26}px`;S.append(ft)}
+}
+
+/* ---------- video bumpers ---------- */
+function bumperIn(S,d,t){
+  base(S,'story','Hypothetical 2028 bracket<br>You pick the field');
+  const k=ease((t-0.15)/0.35),k2=ease((t-0.55)/0.35);
+  const a=E('div','abs d',`<span style="color:var(--blue)">Election</span><br><span style="color:var(--red)">Madness</span><br>'28`);
+  a.style.cssText=`left:56px;top:470px;font-size:250px;font-weight:900;opacity:${k};transform:rotate(${(1-k)*-3}deg)`;S.append(a);
+  const s=E('div','abs stamp',d.round||'Round one: The Draft');s.style.cssText+=`;left:70px;top:1330px;font-size:64px;opacity:${k2*.9};transform:rotate(-6deg) scale(${1.4-0.4*k2})`;S.append(s);
+}
+function bumperOut(S,d,t){
+  base(S,'story','Comments close<br>'+(d.closes||''));
+  const k=i=>ease((t-0.22*i)/0.35);
+  [['Comment',''],['your 3','var(--red)'],['Democrats','']].forEach((l,i)=>{const e=E('div','abs d',l[0]);e.style.cssText=`left:56px;top:${430+i*215}px;font-size:225px;font-weight:900;${l[1]?'color:'+l[1]+';':''}opacity:${k(i)}`;S.append(e)});
+  const u=E('div','',markerLine('M70 1120 C 300 1100, 620 1135, 1000 1105','#1E4FB4',12,ease((t-0.9)/0.5)));S.append(u.firstChild);
+  const s=E('div','abs tw',`Most-named make round one.`);s.style.cssText=`left:56px;top:1200px;font-size:46px;opacity:${k(3)}`;S.append(s);
+  const tp=E('div','abs tape','Follow @ElectionMadness28');tp.style.cssText=`left:56px;bottom:150px;opacity:${k(4)}`;S.append(tp);
+}
+
+/* ---------- how it works carousel ---------- */
+function howto(S,d,t){
+  const sl=d.slide||1;base(S,'feed',`How it works<br>${sl} of 5`);
+  const slides={
+    1:['How it works','A bracket for the 2028 Democratic primary. Nobody has declared yet, so you pick the field.'],
+    2:['1. Name 3','Comment the three Democrats you want to see run on our pinned post. One account, three names.'],
+    3:['2. The Draft','Every day at 5 PM Central we post the board: the most-named so far. Comments close Friday at 9 PM.'],
+    4:['3. The bracket','The 16 most-named make round one. Groups of four, a week each. One survives each group.'],
+    5:['4. Be counted','A bracket is practice. Registering is the real vote. Check yours in two minutes at vote.gov.'],
+  }[sl];
+  const e=E('div','abs',`<div class="d" style="font-size:${sl===1?190:170}px;font-weight:900">${slides[0]}</div>
+    <div class="tw" style="font-size:40px;line-height:1.4;margin-top:40px;max-width:900px">${slides[1]}</div>`);
+  e.style.cssText='left:56px;right:56px;top:200px';S.append(e);
+  if(sl===2){const c=E('div','abs',`<div class="mk" style="font-size:54px;line-height:1.25;color:var(--blue);transform:rotate(-3deg)">"Beshear, Crockett<br>and Ossoff. Give me<br>a governor and two fighters."</div>`);c.style.cssText='left:90px;top:800px';S.append(c)}
+  if(sl===3){const c=E('div','abs sheet',['Most named','Second','Third'].map((x,i)=>`<div class="line" style="height:80px"><div class="rk">0${i+1}</div><div class="nm d" style="font-size:48px;color:#8A8170">${x}</div><div class="ct" style="font-size:44px">?</div></div>`).join(''));c.style.top='800px';S.append(c)}
+  if(sl===4){const c=E('div','',markerLine('M80 820 H330 V900 H480 M80 980 H330 V900 M1000 820 H750 V900 H600 M1000 980 H750 V900','#16130F',9,1,2400));S.append(c.firstChild);const m=E('div','abs mk','?');m.style.cssText='left:510px;top:850px;font-size:80px;color:var(--red)';S.append(m)}
+  if(sl===5){const c=E('div','abs',`<div class="d" style="font-size:130px;font-weight:900">vote.gov</div>`);c.style.cssText='left:56px;top:830px';S.append(c);const u=E('div','',markerLoop(560,150,11,'#D2321E',8,1));u.firstChild.style.cssText='position:absolute;left:26px;top:800px';S.append(u.firstChild)}
+  if(sl===1){const tp=E('div','abs tape','Swipe');tp.style.cssText='right:56px;bottom:70px';S.append(tp)}
+  const pg=E('div','abs tw',`${sl} / 5`);pg.style.cssText='left:56px;bottom:84px;font-size:26px';S.append(pg);
+}
+
+/* ---------- round-one group card ---------- */
+function group(S,d,t,fmt){
+  const feed=fmt==='feed';base(S,fmt,`${d.label}<br>${d.closes?'Closes '+d.closes:''}`);
+  const h=E('div','abs d',`Pick one`);h.style.cssText=`left:56px;top:${feed?180:250}px;font-size:${feed?170:230}px;font-weight:900`;S.append(h);
+  const sh=E('div','abs sheet');sh.style.top=(feed?420:560)+'px';S.append(sh);
+  d.names.forEach((r,i)=>{const el=E('div','line',`<div class="rk">${String.fromCharCode(65+i)}</div><div><div class="nm d" style="font-size:${feed?64:80}px">${r.name}</div><div class="tt" style="display:block">${r.title||''}</div></div><div></div>`);el.style.height=(feed?150:190)+'px';el.style.opacity=ease((t-0.4-i*0.3)/0.35);sh.append(el)});
+  const tp=E('div','abs tape','Comment one name');tp.style.cssText=`left:56px;bottom:${feed?52:130}px`;S.append(tp);
+}
+
+window.render=function(spec,t){
+  const S=document.getElementById('stage');
+  ({board,cover,bumperIn,bumperOut,howto,group})[spec.type](S,spec.data||{},t==null?99:t,spec.format||'story');
+};
+</script>
+</body>
+</html>

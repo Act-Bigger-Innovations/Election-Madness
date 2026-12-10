@@ -114,3 +114,15 @@ footer a{color:var(--led)}
 .btn.ghost:hover{background:rgba(255,178,26,.12)}
 .btn.big.alt{background:transparent;color:var(--paper);box-shadow:inset 0 0 0 2px #46506A}
 .btn.big.alt:hover{background:rgba(255,255,255,.06)}
+
+/* Round one: the Draft board */
+#draft{background:var(--paper)}
+.draft{list-style:none;padding:0;margin:18px 0 0;border-top:2px solid var(--ink)}
+.draft li{position:relative;display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:12px 6px;border-bottom:1px solid var(--ink);z-index:0}
+.draft .rk{font-family:var(--m);font-weight:700}
+.draft .who b{font-family:var(--d);font-size:clamp(24px,4vw,34px);text-transform:uppercase;display:block;line-height:1}
+.draft .who span{font-size:13px;color:var(--ink2)}
+.draft .n{font-family:var(--m);font-weight:700;font-size:22px;color:var(--red);text-align:right;font-variant-numeric:tabular-nums}
+.draft .n small{display:block;font-size:11px;color:var(--blue);font-weight:500}
+.draft .hl{position:absolute;left:44px;top:14px;height:22px;max-width:calc(100% - 140px);background:rgba(255,226,0,.55);z-index:-1;border-radius:2px 8px 4px 10px}
+.draft li.lead .who b{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:4px;text-underline-offset:6px}
