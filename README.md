@@ -49,7 +49,7 @@ When a month closes, the comments on its group posts are counted by hand (one co
 
 Round one is the Draft: the launch video asks people to comment the three Democrats they want to see run, on the pinned post. Comments close Friday Dec 18 at 9 PM Central. The most-named make round one (the cut is set when the final board is rendered, `--cut 16` by default) and the groups drop Monday Dec 21.
 
-- `social/kit.html`: every template in the house look (arena scoreboard, maple floor, Big Shoulders Display, Public Sans, Chivo Mono, fonts bundled in `social/fonts/`). No photos of candidates: names and titles only.
+- `social/kit.html`: every template, styled as a printed office-pool sheet: newsprint, a typed list, highlighter, red and blue marker, tape (Big Shoulders Display, Courier Prime, Permanent Marker; fonts bundled in `social/fonts/`). No photos of candidates: names and titles only.
 - `social/tally.mjs comments.csv --day YYYY-MM-DD --write`: counts the comments (one account counts once per name, three names at most), writes the cumulative count for that day to `data/draft.csv`, and lists comments that named no one so an alias can be added to `data/aliases.csv`.
 - `social/render.mjs` writes to `social/out/` (not committed):
   - `board --day D`: the Draft board as a feed image, a story image, a 15 second reel with sound, and the caption.
