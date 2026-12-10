@@ -14,5 +14,6 @@ for(const r of csv('rounds.csv'))if(Date.parse(r.closes_at)<=Date.parse(r.opens_
 if(bad)process.exit(1);console.log('data ok')"
 echo "== html";      node -e "for(const f of ['site/index.html','site/register/index.html','site/join.html']){const s=require('fs').readFileSync(f,'utf8');const o=(s.match(/<div\b/g)||[]).length,c=(s.match(/<\/div>/g)||[]).length;if(o!==c){console.error(f+' div mismatch',o,c);process.exit(1)}}console.log('html ok')"
 echo "== links";     ! grep -rn 'href="/vote' site || { echo "link to the retired /vote/ page"; exit 1; }
+echo "== tally";     node scripts/tally.mjs 1 blue test/tally-fixture.txt | grep -q "J.B. Pritzker *2" && echo "tally ok" || { echo "tally fixture failed"; exit 1; }
 echo "== smoke";     [ -d node_modules/playwright ] || npm i --no-save --silent --no-audit --no-fund playwright@1.49.1 >/dev/null; node test/smoke.mjs
 echo "== all green"

@@ -43,7 +43,7 @@ Apply `db/0002_registrations.sql` to the Supabase project once. The table is ins
 
 ## Results
 
-When a month closes, the comments on its group posts are counted by hand (one counted comment per account per group), then recorded in a pull request that edits `data/results.csv`, one row per candidate per group (the `week` column is the group number). The site reads that file, computes per-candidate and per-group percentages, and shows them on the home page: each candidate's percentage on the group card and the winner per side in Standings.
+When a month closes, the comments on its group posts are counted (one counted comment per account per group): copy or export each post's comments to a file and run `node scripts/tally.mjs <group> <blue|red> <file>`. It prints the totals and lists comments a person should look at (two names, no names); add `--write` to append the rows. The result is recorded in a pull request that edits `data/results.csv`, one row per candidate per group (the `week` column is the group number). The site reads that file, computes per-candidate and per-group percentages, and shows them on the home page: each candidate's percentage on the group card and the winner per side in Standings.
 
 ## Running locally
 
