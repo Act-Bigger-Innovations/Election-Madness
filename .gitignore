@@ -2,3 +2,6 @@ node_modules/
 test/shots/
 .DS_Store
 package-lock.json
+
+# Rendered social posts and reels (regenerate with the social kit; too large for git)
+social/out/
