@@ -24,6 +24,7 @@ const srv = http.createServer((q, s) => {
   else if (pathname === '/home/draft.json') { s.writeHead(200, { 'content-type': 'application/json' }); s.end(JSON.stringify(draftFx)); }
   else if (['/home/groups.json', '/home/results.json'].includes(pathname)) { s.writeHead(200, { 'content-type': 'application/json' }); s.end(siteFile(pathname.slice(6))); }
   else if (pathname === '/home/style.css' || pathname === '/style.css') { s.writeHead(200, { 'content-type': 'text/css' }); s.end(siteFile('style.css')); }
+  else if (pathname === '/civic.js') { s.writeHead(200, { 'content-type': 'text/javascript' }); s.end(fs.readFileSync(path.join(root, 'site/civic.js'))); }
   else if (/\.(ico|png)$/.test(pathname)) { s.writeHead(204); s.end(); }
   else { s.writeHead(404); s.end(); }
 }).listen(8790);
@@ -44,6 +45,15 @@ if ((await page.locator('.state-opt').count()) !== 51) fail('should show all 51 
 if ((await page.locator('h1').textContent()).includes('Make your vote count') === false) fail('register page should have h1');
 const stateCount = await page.locator('#count').textContent(); if (!stateCount.includes('42')) fail('count should show 42, got ' + stateCount);
 const wideReg = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth); if (wideReg) fail('horizontal scroll at 390px on register page');
+// Pledge unlocks the badge without registering; the self-report stays separate.
+const before = posts.length;
+await page.locator('#pledge-btn').click(); await page.waitForTimeout(300);
+if (await page.locator('#civic-unlock').isHidden()) fail('pledge should unlock the badge');
+const pledge = posts.slice(before).find(p => p.kind === 'pledge'); if (!pledge || pledge.site !== 'em') fail('pledge should log a civic event, got ' + JSON.stringify(posts.slice(before)));
+if (posts.slice(before).some(p => 'state' in p && 'voter' in p && !('kind' in p))) fail('pledge must not write a registration');
+if ((await page.locator('#civic-save').innerHTML()).trim() !== '') fail('email save should stay hidden until a player project is set');
+if (!(await page.locator('#rtv-btn').getAttribute('href')).startsWith('https://register.rockthevote.org/')) fail('register link should go to Rock the Vote');
+const wideReg2 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth); if (wideReg2) fail('horizontal scroll at 390px after unlock');
 
 // Home page in Draft mode (until round one's groups open Dec 21): Draft countdown, board, monthly group sections hidden.
 const home = await ctx.newPage();
